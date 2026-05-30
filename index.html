@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinTech — Net Worth Breakdown</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 48px 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fff;
+      margin-top: 40px;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 0.95rem;
+      margin-bottom: 32px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+    }
+
+    .net-worth-input {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .input-wrap {
+      position: relative;
+      width: 280px;
+    }
+
+    .input-wrap .prefix {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 1rem;
+      pointer-events: none;
+    }
+
+    input[type="number"], input[type="text"], select {
+      background: #1e2330;
+      border: 1px solid #2d3548;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .input-wrap input[type="number"] {
+      padding-left: 26px;
+    }
+
+    input:focus, select:focus { border-color: #6366f1; }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #161922;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #232938;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #1a1f2c;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tfoot td { border-top: 2px solid #2d3548; border-bottom: none; font-weight: 600; background: #1a1f2c; }
+
+    .col-num { width: 40px; color: #64748b; text-align: right; }
+    .col-category { width: 170px; }
+    .col-notes { width: auto; }
+    .col-dollar { width: 180px; }
+    .col-pct { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    tfoot .col-dollar { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .dollar-input-wrap {
+      position: relative;
+    }
+    .dollar-input-wrap input { padding-left: 22px; }
+    .dollar-input-wrap .prefix {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    .pct-cell { color: #e2e8f0; font-weight: 500; }
+    .total-warn { color: #f87171; }
+
+    .chart-section {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      margin-top: 24px;
+      padding: 20px;
+      background: #161922;
+      border-radius: 10px;
+    }
+
+    .chart-section canvas { display: block; flex-shrink: 0; }
+
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-label { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .legend-value { font-weight: 600; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .legend-pct { color: #6366f1; font-weight: 600; margin-left: 6px; }
+    .legend-empty { color: #475569; font-style: italic; font-size: 0.9rem; }
+
+    .add-row-btn {
+      background: transparent;
+      border: 1px dashed #2d3548;
+      border-radius: 6px;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      width: 100%;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      font-family: inherit;
+    }
+    .add-row-btn:hover {
+      background: #1e2330;
+      color: #e2e8f0;
+      border-color: #6366f1;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+      max-width: 720px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .payout-box {
+      background: #161922;
+      border: 1px solid #232938;
+      border-radius: 10px;
+      padding: 16px 20px;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .payout-label { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .payout-value { font-size: 1.4rem; font-weight: 700; color: #22d3ee; font-variant-numeric: tabular-nums; }
+    .payout-value.negative { color: #f87171; }
+
+    .footer {
+      margin-top: 48px;
+      text-align: center;
+      color: #475569;
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Net Worth Breakdown</h1>
+    <p class="subtitle">Enter your total net worth, then allocate it across categories.</p>
+
+    <div class="net-worth-input">
+      <label for="netWorth">Total Net Worth</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="netWorth" placeholder="1,000,000" min="0" step="any">
+      </div>
+    </div>
+
+    <h2>Allocations</h2>
+    <table id="allocTable">
+      <thead>
+        <tr>
+          <th class="col-num">#</th>
+          <th class="col-category">Category</th>
+          <th class="col-notes">Notes</th>
+          <th class="col-dollar">Dollar Value</th>
+          <th class="col-pct">% of Net Worth</th>
+        </tr>
+      </thead>
+      <tbody id="allocBody"></tbody>
+      <tfoot>
+        <tr id="addRowFooter">
+          <td colspan="5">
+            <button type="button" id="addRowBtn" class="add-row-btn">+ Add Row</button>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="3" style="text-align: right;">Totals</td>
+          <td class="col-dollar" id="totalDollar">$0</td>
+          <td class="col-pct"><span id="totalPct">0.0%</span></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="chart-section">
+      <canvas id="pie" width="240" height="240"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <h2>Stock Options</h2>
+    <div class="options-grid">
+      <div class="field">
+        <label for="optCount"># of Options</label>
+        <input type="number" id="optCount" placeholder="10,000" min="0" step="any">
+      </div>
+      <div class="field">
+        <label for="strikePrice">Strike Price</label>
+        <div class="input-wrap" style="width: 100%;">
+          <span class="prefix">$</span>
+          <input type="number" id="strikePrice" placeholder="1.50" min="0" step="any">
+        </div>
+      </div>
+      <div class="field">
+        <label for="salePrice">Sale Price</label>
+        <div class="input-wrap" style="width: 100%;">
+          <span class="prefix">$</span>
+          <input type="number" id="salePrice" placeholder="12.00" min="0" step="any">
+        </div>
+      </div>
+    </div>
+    <div class="payout-box">
+      <span class="payout-label">Estimated Payout</span>
+      <span class="payout-value" id="payout">$0</span>
+    </div>
+
+    <div class="footer">crypto not shown</div>
+  </div>
+
+  <script>
+    const CATEGORIES = ['Bank Account', 'Mid-Term', 'Long-Term'];
+    const CATEGORY_COLORS = {
+      'Bank Account': '#22d3ee',
+      'Mid-Term': '#6366f1',
+      'Long-Term': '#a855f7',
+    };
+
+    // Default row presets: first 3 = Bank Account, next 4 = Mid-Term, last 3 = Long-Term
+    const DEFAULT_ROWS = [
+      { category: 'Bank Account', notes: 'Checking' },
+      { category: 'Bank Account', notes: 'Savings' },
+      { category: 'Bank Account', notes: 'Savings' },
+      { category: 'Mid-Term',     notes: 'Mutual Fund' },
+      { category: 'Mid-Term',     notes: 'Mutual Fund' },
+      { category: 'Mid-Term',     notes: 'Mutual Fund' },
+      { category: 'Mid-Term',     notes: 'Mutual Fund' },
+      { category: 'Long-Term',    notes: 'IRA' },
+      { category: 'Long-Term',    notes: '401k' },
+      { category: 'Long-Term',    notes: '401k' },
+    ];
+
+    function fmtDollar(n) {
+      if (!isFinite(n)) return '$0';
+      const sign = n < 0 ? '-' : '';
+      const abs = Math.abs(n);
+      return sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function buildRow(row) {
+      const tr = document.createElement('tr');
+
+      const numTd = document.createElement('td');
+      numTd.className = 'col-num';
+      tr.appendChild(numTd);
+
+      const catTd = document.createElement('td');
+      const select = document.createElement('select');
+      CATEGORIES.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        if (c === row.category) opt.selected = true;
+        select.appendChild(opt);
+      });
+      select.addEventListener('change', recalc);
+      catTd.appendChild(select);
+      tr.appendChild(catTd);
+
+      const notesTd = document.createElement('td');
+      const notesInput = document.createElement('input');
+      notesInput.type = 'text';
+      notesInput.value = row.notes || '';
+      notesInput.placeholder = 'Notes';
+      notesTd.appendChild(notesInput);
+      tr.appendChild(notesTd);
+
+      const dollarTd = document.createElement('td');
+      const dollarWrap = document.createElement('div');
+      dollarWrap.className = 'dollar-input-wrap';
+      const dollarInput = document.createElement('input');
+      dollarInput.type = 'number';
+      dollarInput.min = '0';
+      dollarInput.step = 'any';
+      dollarInput.placeholder = '0';
+      dollarInput.className = 'dollar-input';
+      dollarInput.addEventListener('input', recalc);
+      const prefix = document.createElement('span');
+      prefix.className = 'prefix';
+      prefix.textContent = '$';
+      dollarWrap.appendChild(prefix);
+      dollarWrap.appendChild(dollarInput);
+      dollarTd.appendChild(dollarWrap);
+      tr.appendChild(dollarTd);
+
+      const pctTd = document.createElement('td');
+      pctTd.className = 'col-pct pct-cell';
+      pctTd.textContent = '0.0%';
+      tr.appendChild(pctTd);
+
+      return tr;
+    }
+
+    function renumber() {
+      const rows = document.querySelectorAll('#allocBody tr');
+      rows.forEach((tr, i) => {
+        tr.querySelector('.col-num').textContent = i + 1;
+      });
+    }
+
+    function buildRows() {
+      const tbody = document.getElementById('allocBody');
+      DEFAULT_ROWS.forEach(row => tbody.appendChild(buildRow(row)));
+      renumber();
+    }
+
+    function addRow() {
+      const tbody = document.getElementById('allocBody');
+      tbody.appendChild(buildRow({ category: 'Bank Account', notes: '' }));
+      renumber();
+      recalc();
+    }
+
+    function recalc() {
+      const netWorth = parseFloat(document.getElementById('netWorth').value) || 0;
+      const rows = document.querySelectorAll('#allocBody tr');
+      const categoryTotals = { 'Bank Account': 0, 'Mid-Term': 0, 'Long-Term': 0 };
+      let totalPct = 0;
+      let totalDollar = 0;
+
+      rows.forEach(tr => {
+        const dollarInput = tr.querySelector('.dollar-input');
+        const pctCell = tr.querySelector('.pct-cell');
+        const category = tr.querySelector('select').value;
+        const dollars = parseFloat(dollarInput.value) || 0;
+        const pct = netWorth > 0 ? (dollars / netWorth) * 100 : 0;
+        pctCell.textContent = pct.toFixed(1) + '%';
+        totalDollar += dollars;
+        totalPct += pct;
+        if (categoryTotals[category] !== undefined) categoryTotals[category] += dollars;
+      });
+
+      const totalPctEl = document.getElementById('totalPct');
+      totalPctEl.textContent = totalPct.toFixed(1) + '%';
+      totalPctEl.classList.toggle('total-warn', totalPct > 100.0001);
+
+      document.getElementById('totalDollar').textContent = fmtDollar(totalDollar);
+
+      drawPie(categoryTotals, netWorth);
+    }
+
+    function drawPie(categoryTotals, netWorth) {
+      const canvas = document.getElementById('pie');
+      const ctx = canvas.getContext('2d');
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const radius = 110;
+      const sumAllocated = Object.values(categoryTotals).reduce((a, b) => a + b, 0);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const legend = document.getElementById('legend');
+      legend.innerHTML = '';
+
+      if (sumAllocated <= 0) {
+        // empty placeholder ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = '#1e2330';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 60, 0, 2 * Math.PI);
+        ctx.fillStyle = '#161922';
+        ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.font = '12px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('No allocations yet', cx, cy);
+        legend.innerHTML = '<div class="legend-empty">Enter dollar values to see breakdown</div>';
+        return;
+      }
+
+      // Slices use proportions of the allocated total (so an empty/zero-NW state still renders)
+      let startAngle = -Math.PI / 2;
+      CATEGORIES.forEach(cat => {
+        const v = categoryTotals[cat];
+        if (v <= 0) return;
+        const slice = (v / sumAllocated) * 2 * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, startAngle + slice);
+        ctx.closePath();
+        ctx.fillStyle = CATEGORY_COLORS[cat];
+        ctx.fill();
+        startAngle += slice;
+      });
+
+      // Donut hole
+      ctx.beginPath();
+      ctx.arc(cx, cy, 60, 0, 2 * Math.PI);
+      ctx.fillStyle = '#161922';
+      ctx.fill();
+
+      // Center total
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Allocated', cx, cy - 10);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 14px -apple-system, sans-serif';
+      ctx.fillText(fmtDollar(sumAllocated), cx, cy + 8);
+
+      // Legend — % is relative to total net worth (or to allocated sum if NW not set)
+      const pctDenom = netWorth > 0 ? netWorth : sumAllocated;
+      CATEGORIES.forEach(cat => {
+        const v = categoryTotals[cat];
+        const pct = (v / pctDenom) * 100;
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        item.innerHTML = `
+          <div class="swatch" style="background:${CATEGORY_COLORS[cat]}"></div>
+          <div>
+            <div class="legend-label">${cat}</div>
+            <div class="legend-value">${fmtDollar(v)}<span class="legend-pct">${pct.toFixed(1)}%</span></div>
+          </div>`;
+        legend.appendChild(item);
+      });
+    }
+
+    function recalcOptions() {
+      const count = parseFloat(document.getElementById('optCount').value) || 0;
+      const strike = parseFloat(document.getElementById('strikePrice').value) || 0;
+      const sale = parseFloat(document.getElementById('salePrice').value) || 0;
+      const payout = count * (sale - strike);
+      const el = document.getElementById('payout');
+      el.textContent = fmtDollar(payout);
+      el.classList.toggle('negative', payout < 0);
+    }
+
+    buildRows();
+    recalc();
+    document.getElementById('netWorth').addEventListener('input', recalc);
+    document.getElementById('addRowBtn').addEventListener('click', addRow);
+    ['optCount', 'strikePrice', 'salePrice'].forEach(id => {
+      document.getElementById(id).addEventListener('input', recalcOptions);
+    });
+  </script>
+</body>
+</html>
